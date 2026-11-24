@@ -16,7 +16,7 @@ concurrency:
 jobs:
   test-build:
     name: Test and build (Linux amd64)
-    runs-on: ${{ fromJSON(vars.CI_RUNNER_LABELS || '["ubuntu-24.04"]') }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     defaults:
       run:
@@ -59,37 +59,14 @@ jobs:
       - name: Run static checks
         run: go vet ./...
 
-      - name: Run tests with race detection
-        run: go test -race ./...
-
-      - name: Build binaries
+      - name: Run race tests and build binaries
         env:
           GOOS: linux
           GOARCH: amd64
-        run: make build
-
-      - name: Validate Compose deployment configurations
         run: |
-          if ! docker compose version >/dev/null 2>&1; then
-            echo "::warning::Docker Compose unavailable; skipping Compose config checks"
-            exit 0
-          fi
-          cp .env.times.example .env.times
-          docker compose -f compose.times.yaml config --quiet
-          rm .env.times
-          cp .env.utils.example .env.utils
-          docker compose -f compose.utils.yaml config --quiet
-          cp .env.times.example .env.times
-          docker compose config --quiet
-
-      - name: Build container images when Docker is available
-        run: |
-          if ! docker info >/dev/null 2>&1; then
-            echo "::warning::Docker daemon unavailable; skipping image builds"
-            exit 0
-          fi
-          docker build --build-arg BOT=times-bot -t discord-times-bot:ci .
-          docker build --build-arg BOT=utils-bot -t discord-utils-bot:ci .
+          set -euo pipefail
+          go test -race ./...
+          make build
 
       - name: Package single-service and combined binaries
         run: |
@@ -139,3 +116,23 @@ jobs:
           if-no-files-found: error
           retention-days: 7
           compression-level: 0
+
+  container-check:
+    name: Validate Compose and build container images
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Validate Compose deployment configurations
+        run: |
+          cp .env.times.example .env.times
+          cp .env.utils.example .env.utils
+          docker compose -f compose.times.yaml config --quiet
+          docker compose -f compose.utils.yaml config --quiet
+          docker compose config --quiet
+      - name: Build both container images
+        run: |
+          docker build --build-arg BOT=times-bot -t discord-times-bot:ci .
+          docker build --build-arg BOT=utils-bot -t discord-utils-bot:ci .

@@ -4,12 +4,23 @@ Two independent Discord applications managed in one repository.
 
 | Service | Purpose |
 | --- | --- |
-| `times-bot` | Assigns channel management to the creator of a new channel in configured categories |
+| `times-bot` | Lets members create channels through Discord's native UI, then assigns management to the creator |
 | `utils-bot` | Replies to X/Twitter post links using FxTwitter-compatible preview URLs |
 
 Each application has its own token, configuration, process, and persistent state. You can install either service without installing the other.
 
+Design intent and responsibility boundaries (Japanese): [LATENT.md](LATENT.md), [Times Bot](docs/latent/times-bot.md), and [Utils Bot](docs/latent/utils-bot.md). Architectural decisions, alternatives, and trade-offs (Japanese): [ADRs](docs/decisions/README.md).
+
 **Language:** [日本語](README.md) | English
+
+## Repositories
+
+| Role | Repository | Visibility |
+| --- | --- | --- |
+| Development, review, and CI | [astrapath-dev/discord-bot](https://github.com/astrapath-dev/discord-bot) | Private |
+| Public source and releases | [yankawa/discord-bot](https://github.com/yankawa/discord-bot) | Public |
+
+Development changes are prepared in the private repository. Publishing to the public repository requires an explicit review; no automatic repository mirroring is configured. See [DEVELOPMENT.md](DEVELOPMENT.md).
 
 ## Requirements
 
@@ -24,7 +35,7 @@ Create bot tokens in the [Discord Developer Portal](https://discord.com/develope
 **Times Bot only** — requires only `.env.times`:
 
 ```sh
-git clone https://github.com/astrapath-dev/discord-bot.git
+git clone https://github.com/yankawa/discord-bot.git
 cd discord-bot
 cp .env.times.example .env.times
 # Set DISCORD_TOKEN, GUILD_ID, CATEGORY_IDS in .env.times
@@ -34,7 +45,7 @@ docker compose -f compose.times.yaml up -d --build
 **Utils Bot only** — requires only `.env.utils`:
 
 ```sh
-git clone https://github.com/astrapath-dev/discord-bot.git
+git clone https://github.com/yankawa/discord-bot.git
 cd discord-bot
 cp .env.utils.example .env.utils
 # Set DISCORD_TOKEN and GUILD_ID in .env.utils
@@ -64,11 +75,13 @@ make build-utils     # only Utils Bot
 ./bin/utils-bot -env .env.utils
 ```
 
-The `-check-config` flag validates local configuration without connecting to Discord. Separate Linux amd64 archives are available as GitHub Actions artifacts for each bot. Tagged releases (`v*`) publish per-bot archives and SHA-256 checksums to GitHub Releases.
+The `-check-config` flag validates local configuration without connecting to Discord. Separate Linux amd64 archives are available as GitHub Actions artifacts for each bot. Tags (`v*`) in the public repository publish per-bot archives and SHA-256 checksums to GitHub Releases. The development repository does not publish releases.
 
 ## Permissions and behavior
 
 ### Times Bot
+
+Preserving Discord's native channel-creation experience is a deliberate design choice, not a missing command. Members create channels using the familiar Discord interface; Times Bot manages ownership permissions afterward. This avoids a separate bot-specific creation flow, at the cost of the category-level permission constraints documented in [ADR-0002](docs/decisions/0002-standard-channel-creation.md).
 
 Required permissions include **View Audit Log** at the server level, and **View Channel**, **Manage Channels**, **Manage Permissions**, and **Connect** in the target categories. It needs the `Guilds` and `GuildModeration` gateway intents.
 

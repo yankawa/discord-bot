@@ -39,6 +39,6 @@ Never use real production credentials in automated tests. Tests that exercise Di
 
 ## Pull requests
 
-Include a concise summary, tests run, related issue links (if any), and any effect on permissions, environment variables, storage formats, or deployment. Documentation changes are required for changes to user-visible behavior.
+Include a concise summary, tests run, related issue links (if any), and any effect on permissions, environment variables, storage formats, or deployment. Documentation changes are required for changes to user-visible behavior. Changes to bot responsibilities, permissions, message modification policies, or data retention must also update [LATENT.md](LATENT.md) and the corresponding document in [docs/latent/](docs/latent/). When a change introduces or overturns a significant architectural choice, add an [ADR](docs/decisions/README.md) using the [template](docs/decisions/template.md); include alternatives, consequences, and reversal criteria.
 
 By submitting a contribution, you agree that it may be distributed under the repository's MIT License, unless the contribution explicitly carries a different compatible license that is clearly disclosed and approved.

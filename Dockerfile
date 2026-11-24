@@ -6,7 +6,7 @@ RUN go mod download
 COPY . .
 ARG BOT=times-bot
 ARG VERSION=0.1.0
-RUN CGO_ENABLED=0 go build -buildvcs=false -trimpath -ldflags="-s -w -X main.version=${VERSION}" -o /out/bot "./cmd/${BOT}"
+RUN --mount=type=cache,id=discord-bot-go-build,target=/root/.cache/go-build CGO_ENABLED=0 go build -buildvcs=false -trimpath -ldflags="-s -w -X main.version=${VERSION}" -o /out/bot "./cmd/${BOT}"
 RUN mkdir -p /out/data
 
 FROM gcr.io/distroless/static-debian13:nonroot

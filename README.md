@@ -2,18 +2,31 @@
 
 [日本語](README.md) | [English](README.en.md)
 
-チャンネル権限管理とリンク補正を提供するDiscord Botです。`times-bot` と `utils-bot` は、それぞれ独立したDiscordアプリケーション、トークン、プロセスで動作します。
+チャンネル権限管理とリンク補正を提供するDiscord Botです。`times-bot` と `utils-bot` はそれぞれ独立したDiscordアプリケーション、トークン、プロセスで動作します。
 
 | 実行ファイル | 役割 |
 | --- | --- |
-| `times-bot` | 指定カテゴリーで通常のDiscord操作により作成されたチャンネルを、作成者が管理できる状態に変更 |
+| `times-bot` | Discord標準UIから作成したチャンネルを、作成者が管理できる状態に変更 |
 | `utils-bot` | X / Twitterの投稿URLに、FxTwitterの埋め込み用URLを返信 |
 
 Goと `disgo` を使用します。Botごとに状態をJSONファイルへ保存し、各プロセスは1つのDiscordサーバーを管理します。
 
+各Botの目的・設計判断・責務の境界は [LATENT.md](LATENT.md) にまとめています。詳細は [Times Bot](docs/latent/times-bot.md) / [Utils Bot](docs/latent/utils-bot.md) を参照してください。設計上の選択肢・採用理由・影響は [ADR（設計判断記録）](docs/decisions/README.md) に記録しています。
+
+## リポジトリ
+
+| 用途 | リポジトリ | 公開範囲 |
+| --- | --- | --- |
+| 開発・レビュー・CI | [astrapath-dev/discord-bot](https://github.com/astrapath-dev/discord-bot) | Private |
+| 公開ソース・配布 | [yankawa/discord-bot](https://github.com/yankawa/discord-bot) | Public |
+
+開発はPrivateリポジトリを作業元とします。公開リポジトリへの反映は差分レビューと公開可能な情報の確認後に行います。自動同期は設定していません。詳しくは [DEVELOPMENT.md](DEVELOPMENT.md) を参照してください。
+
 ## 1. チャンネル権限の制約
 
-**カテゴリーの `@everyone` に「チャンネルの管理」を許可すると、カテゴリー自体の編集・削除も許可されます。** Discordには「チャンネルの作成だけ」を許可する専用権限がありません。`times-bot` は作成後に権限を更新するため、権限の切り替えまでに時間差が生じます。停止中の新規チャンネルは、Botの再起動後に再照合されます。
+Times BotはBot独自の作成コマンドを増やす代わりに、**Discord標準のチャンネル作成UI/UXを維持すること**を設計上の利点としています。作成はDiscordで行い、作成後の権限をBotが調整します。専用作成フローとの比較と採用理由は [ADR-0002](docs/decisions/0002-standard-channel-creation.md) に記載しています。
+
+**カテゴリーの `@everyone` に「チャンネルの管理」を許可すると、カテゴリー自体の編集・削除も許可されます**。Discordには「チャンネルの作成だけ」を許可する専用権限がありません。`times-bot` は作成後に権限を更新するため、権限の切り替えまでに時間差が生じます。停止中の新規チャンネルはBotの再起動後に再照合されます。
 
 また、次の点はDiscordの権限モデルによる制約です。
 
@@ -42,14 +55,14 @@ Botに必要な権限は次のとおりです。
 | 各対象カテゴリー | 権限の管理 / Manage Permissions（API名はManage Roles） |
 | 各対象カテゴリー | 接続 / Connect |
 
-対象カテゴリーでは、Bot自身に必要な権限を明示的に許可してください。Connectは、同じカテゴリー内のボイス・ステージチャンネルの作成者に接続権限を付与するためにも必要です。
+対象カテゴリーではBot自身に必要な権限を明示的に許可してください。Connectは同じカテゴリー内のボイス・ステージチャンネルの作成者に接続権限を付与するためにも必要です。
 
-この使用するGateway IntentはGuildsとGuildModerationです。Message Content IntentとServer Members Intentは不要です。
+使用するGateway IntentはGuildsとGuildModerationです。Message Content IntentとServer Members Intentは不要です。
 
-**準備の順序：**
+次の順序で準備します。
 
 1. Botに必要な権限を付け、設定ファイルを作ります。
-2. 既存の子チャンネルの権限を確認します。Bot初回起動より古いチャンネルは自動変更しません。必要な既存チャンネルは手動で、一般メンバーの管理権限を明示的に拒否してください。
+2. 既存の子チャンネルの権限を確認します。Bot初回起動より古いチャンネルは自動変更しません。必要な既存チャンネルは手動で一般メンバーの管理権限を明示的に拒否してください。
 3. Botを起動し、ログで `gateway_ready` を確認します。
 4. 対象カテゴリーの `@everyone` に「チャンネルの管理」を許可します。一般メンバーの「権限の管理」は許可する必要がありません。
 5. 一般メンバーのアカウントで、カテゴリーを右クリック →「チャンネルを作成」を試します。
@@ -75,7 +88,7 @@ BotのDeveloper Portalで **Message Content IntentをON** にしてください�
 リポジトリを取得します。
 
 ```bash
-git clone https://github.com/astrapath-dev/discord-bot.git
+git clone https://github.com/yankawa/discord-bot.git
 cd discord-bot
 ```
 
@@ -89,7 +102,7 @@ chmod 600 .env.times .env.utils
 
 それぞれのファイルの `DISCORD_TOKEN`、`GUILD_ID` を置き換えます。`.env.times` には `CATEGORY_IDS` も設定します。両Botを運用する場合は別々のBotトークンを使ってください。単独導入なら対象Botの設定ファイルのみ必要です。
 
-`.env.times` の例：
+`.env.times` の例です。
 
 ```dotenv
 DISCORD_TOKEN=replace_with_times_bot_token
@@ -102,7 +115,7 @@ WORKERS=4
 QUEUE_CAPACITY=1024
 ```
 
-`.env.utils` の例：
+`.env.utils` の例です。
 
 ```dotenv
 DISCORD_TOKEN=replace_with_utils_bot_token
@@ -137,7 +150,7 @@ QUEUE_CAPACITY=1024
 
 ### A. Docker Compose（単独導入）
 
-**Times Botのみ：** 
+**Times Botのみ**
 
 ```bash
 cp .env.times.example .env.times
@@ -145,7 +158,7 @@ cp .env.times.example .env.times
 docker compose -f compose.times.yaml up -d --build
 ```
 
-**Utils Botのみ：** 
+**Utils Botのみ**
 
 ```bash
 cp .env.utils.example .env.utils
@@ -153,7 +166,7 @@ cp .env.utils.example .env.utils
 docker compose -f compose.utils.yaml up -d --build
 ```
 
-単独導入では対象外Botの設定ファイルやトークンは不要です。各Composeファイルには、そのBotのサービスと状態ボリュームのみを定義しています。
+単独導入では対象外Botの設定ファイルやトークンは不要です。各ComposeファイルにはそのBotのサービスと状態ボリュームのみを定義しています。
 
 ### B. Docker Compose（両Bot）
 
@@ -164,7 +177,7 @@ docker compose up -d --build
 docker compose logs -f
 ```
 
-どちらか一方だけ起動する場合：
+どちらか一方だけ起動する場合は、次のコマンドを実行します。
 
 ```bash
 docker compose up -d --build times-bot
@@ -207,14 +220,14 @@ make build-utils    # Utils Botのみ
 ./bin/utils-bot -env .env.utils
 ```
 
-Makeを使わない場合：
+Makeを使わない場合は、次のコマンドでビルドします。
 
 ```bash
 go build -buildvcs=false -trimpath -o bin/times-bot ./cmd/times-bot
 go build -buildvcs=false -trimpath -o bin/utils-bot ./cmd/utils-bot
 ```
 
-Linux ARM64向けの例：
+Linux ARM64向けのビルド例です。
 
 ```bash
 GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -buildvcs=false -o bin/times-bot-arm64 ./cmd/times-bot
@@ -225,7 +238,7 @@ GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -buildvcs=false -o bin/utils-bot-
 
 `deploy/discord-bot@.service` を同梱しています。専用ユーザー `discordbots` を用意し、バイナリを `/opt/discord-bots/bin/`、書き込み可能な状態ディレクトリを `/opt/discord-bots/data/` に配置してください。
 
-環境ファイルは `/etc/discord-bots/times-bot.env` と `/etc/discord-bots/utils-bot.env` に保存します。環境ファイルはroot所有・0600とし、状態ファイルはそれぞれ `/opt/discord-bots/data/owner.json` と `/opt/discord-bots/data/links.json` を指定します。unitを `/etc/systemd/system/discord-bot@.service` に配置後：
+環境ファイルは `/etc/discord-bots/times-bot.env` と `/etc/discord-bots/utils-bot.env` に保存します。環境ファイルはroot所有・0600とし、状態ファイルはそれぞれ `/opt/discord-bots/data/owner.json` と `/opt/discord-bots/data/links.json` を指定します。unitを `/etc/systemd/system/discord-bot@.service` に配置した後、次のコマンドを実行します。
 
 ```bash
 sudo systemctl daemon-reload
@@ -250,7 +263,7 @@ sudo journalctl -u discord-bot@times-bot -u discord-bot@utils-bot -f
 
 他のロール上書きに管理権限の許可があると `@everyone` の拒否だけでは防げないため、その管理ビットも整理します。管理・権限管理以外のビットは保持します。作成者・Botの閲覧／接続許可は明示的な追加です。
 
-子チャンネルの権限はカテゴリーとの同期から外れます。その後のカテゴリー権限変更は、その子へ自動的には反映されません。誰かが子の管理権限を再び広げた場合は、更新イベントまたは定期再照合で設定に戻します。
+子チャンネルの権限はカテゴリーとの同期から外れます。その後のカテゴリー権限変更はその子へ自動的には反映されません。誰かが子の管理権限を再び広げた場合は、更新イベントまたは定期再照合で設定に戻します。
 
 対象はテキスト、ボイス、アナウンス、ステージ、フォーラム、メディアチャンネルです。スレッド・カテゴリー・DMは対象外です。別カテゴリーへ移動したチャンネルは、その間は修正しません。
 
@@ -260,13 +273,13 @@ sudo journalctl -u discord-bot@times-bot -u discord-bot@utils-bot -f
 
 ## 6. utils-botの動作
 
-投稿例：
+投稿例です。
 
 ```text
 https://x.com/example/status/1234567890123456789?s=20
 ```
 
-Botの返信：
+Botの返信です。
 
 ```text
 https://fxtwitter.com/example/status/1234567890123456789
@@ -296,7 +309,7 @@ https://fxtwitter.com/example/status/1234567890123456789
 - リンクの状態にはID、ハッシュ、時刻、再送用の世代情報を保存します。元のメッセージ本文は保存しません。
 - 通常の重複イベントはまとめて処理し、Discord側のnonce重複抑止も使います。送信成功直後・永続保存前のプロセスクラッシュまで含めた厳密な一回だけの送信は保証しません。
 - リンク送信後に保存が失敗した場合は、同じプロセス内では成功済み返信IDを保持し、再送せずに保存を再試行します。
-- キュー満杯はログへ出します。チャンネル管理は定期スキャンで再取得します。リンクの新規投稿がキューへ入る前にあふれた場合、その未追跡投稿は履歴から自動再取得しません。
+- キューが満杯になったときはログへ出します。チャンネル管理は定期スキャンで再取得します。リンクの新規投稿がキューへ入る前にあふれた場合、その未追跡投稿は履歴から自動再取得しません。
 - SIGINT / SIGTERMで処理を止め、状態ファイルのロックを解放します。ログはJSON形式で標準出力へ出し、設定したBotトークンを伏せます。
 
 ## 8. テストと確認範囲
@@ -309,7 +322,7 @@ go vet ./...
 
 権限の競合、監査ログの誤対応防止、保存失敗、再起動時の復旧、URLの誤認・展開除外、並行イベント、Discord RESTの送信内容をテストしています。RESTアダプターのテストはHTTPをモック化し、SDKが実際に作るリクエストを検証します。
 
-本番環境での動作は、テスト用カテゴリーでのチャンネル作成と権限確認、リンク投稿の作成・編集・削除を通じて検証してください。CIのテストではDiscord REST APIをモック化しています。
+本番環境での動作はテスト用カテゴリーでのチャンネル作成と権限確認、リンク投稿の作成・編集・削除を通じて検証してください。CIのテストではDiscord REST APIをモック化しています。
 
 依存ライブラリのライセンスは `licenses/` に収録しています。
 
@@ -324,15 +337,11 @@ go vet ./...
 
 成功したrunのArtifactsには、Times Bot単体・Utils Bot単体・両BotまとめてのLinux amd64向けアーカイブを用意しています。各アーカイブには実行ファイル、チェックサム、ライセンスを収録します。Artifactの保持期間は7日です。
 
-`v` で始まるタグをpushするとReleaseワークフローが起動し、両Botそれぞれの配布アーカイブとSHA-256一覧をGitHub Releasesへ登録します。トークンを使うDiscord接続や本番へのデプロイは行いません。
+公開リポジトリで `v` から始まるタグをpushするとReleaseワークフローが起動し、両Botそれぞれの配布アーカイブとSHA-256一覧をGitHub Releasesへ登録します。開発リポジトリではReleaseジョブは実行しません。トークンを使うDiscord接続や本番へのデプロイは行いません。
 
-既定は `ubuntu-24.04` です。セルフホストrunnerを使う場合は、リポジトリのActions変数 `CI_RUNNER_LABELS` に、例えば次のJSON配列を設定します。
+この開発リポジトリでは、同じリポジトリ内のブランチからの Go 検査を `talos-standard` で実行します。開発リポジトリの Actions 変数 `CI_RUNNER_LABELS` に Linux x86-64 ランナーのラベルを JSON 配列で設定すると、この振り分けを上書きできます。フォークからの PR と公開側の Go 検査は `ubuntu-24.04` で実行します。
 
-```json
-["self-hosted", "Linux", "X64"]
-```
-
-Linux x86-64のrunnerに、更新済みのGitHub Actions runner、Git、Bash、Make、Cコンパイラ（race検査用）、tarを用意してください。Goはsetup-goでインストールします。外部からのPull Requestをセルフホストrunnerで実行する場合は、信頼できるコードだけを実行する運用にしてください。
+Go は setup-go でインストールします。Make または C コンパイラがない ARC ランナーでは、固定した Nix ツールチェーンを使用します。Compose の構成検査と2つのコンテナイメージのビルドは、Docker がある `ubuntu-24.04` の別ジョブで実行します。
 
 ## 10. ライセンス・コントリビューション
 
