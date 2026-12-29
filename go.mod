@@ -3,7 +3,7 @@ module github.com/astrapath-dev/discord-bot
 go 1.26.0
 
 require (
-	github.com/disgoorg/disgo v0.20.0
+	github.com/disgoorg/disgo v0.21.0
 	github.com/disgoorg/snowflake/v2 v2.0.3
 	github.com/gofrs/flock v0.13.2
 )
